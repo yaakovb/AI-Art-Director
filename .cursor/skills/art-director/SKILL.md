@@ -46,23 +46,26 @@ Keep `runDir` and `referenceImage` from the JSON output. Open the reference imag
 
 ### 2. Direct (Art Director)
 
-Write `<runDir>/next.instructions.json`:
+Build `<runDir>/next.instructions.json` **in this order**. Do not write `prompt` until the other fields are settled; `prompt` is the **last** field you compose—it is the full text for `GenerateImage`, synthesized from everything below.
+
+1. **`aspectRatio`** — from `ASPECT` (input).
+2. **`mustInclude` / `mustAvoid`** — from `DESC` and the reference only. These stay the same for the whole run (the critic grades against them; do not add constraints mid-run or scores drift). Do not put perfect centering or equal margins in `mustInclude`; the native generator often ignores exact margin requests, and the critic treats uneven margins as minor polish only.
+3. **`styleNotes`** — what to preserve from the reference (outline weight, shading, proportions, palette, character identity).
+4. **`changesFromPrevious`** — on attempt 1, `[]`. On revisions, first run `npm run -s art -- status --run <runDir>`, then list what this attempt fixes vs the best prior attempt (corrections from `suggestedCorrections` change the prompt, not the must lists). Start from the best-scoring attempt's prompt, not necessarily the last one. Do not reintroduce issues that were already fixed.
+5. **`prompt`** — **write last**: a complete, self-contained image description for `GenerateImage` (`description` = this string). Fold in `styleNotes`, every `mustInclude`/`mustAvoid` as natural language, the pose/action from `DESC`, framing ("full body, nothing cropped, some padding from the edges"), background ("plain solid light-gray background"), and "no text". Say what to keep from the reference ("the same character from the reference image, identical style and colors") and what changes.
+
+Example shape (field order in the file does not matter to the CLI; process order does):
 
 ```json
 {
-  "prompt": "<complete, self-contained image description>",
   "styleNotes": "<style to keep from the reference>",
   "mustInclude": ["<checkable requirement>", "..."],
   "mustAvoid": ["<thing to avoid>", "..."],
   "aspectRatio": "<ASPECT>",
-  "changesFromPrevious": []
+  "changesFromPrevious": [],
+  "prompt": "<composed last: full GenerateImage description>"
 }
 ```
-
-- `prompt` must stand alone: subject, pose, style (outline weight, shading, proportions), palette, framing ("full body, nothing cropped, some padding from the edges"), background ("plain solid light-gray background"), and "no text". Do not put perfect centering or equal margins in `mustInclude`; the native generator often ignores exact margin requests, and the critic treats uneven margins as minor polish only.
-- Say what to keep from the reference ("the same character from the reference image, identical style and colors") and what changes.
-- `mustInclude` and `mustAvoid` come only from `DESC` and the reference, and stay the same for the whole run. The critic grades against them, so adding constraints during revisions moves the target and lowers scores.
-- On revisions, first run `npm run -s art -- status --run <runDir>`. Rebuild the prompt from the original brief plus the `suggestedCorrections` from previous attempts; corrections change the `prompt`, not the lists. Start from the best-scoring attempt's prompt, not necessarily the last one. Do not reintroduce issues that were already fixed. List what changed in `changesFromPrevious`.
 
 Validate:
 
